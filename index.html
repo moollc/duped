@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duped</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 15px system-ui, sans-serif;
+  background: #101319;
+  color: #e7edf5;
+  --panel: #171d27;
+  --border: #30394a;
+  --muted: #a8b5c7;
+  --accent: #95b2ff;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { max-width: 1280px; margin: auto; padding: 36px 24px; }
+h1 { font-size: 34px; margin: 2px 0 0; }
+h2 { font-size: 18px; margin: 0 0 12px; }
+p { color: var(--muted); }
+button, input, select, textarea {
+  font: inherit; border: 1px solid #404c61; border-radius: 8px;
+  padding: 9px 12px; background: #202735; color: inherit;
+}
+button, summary { cursor: pointer; }
+button:hover:enabled { background: #303e54; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+input[type="checkbox"] { accent-color: #7194ff; }
+.primary { background: #375bbf; border-color: #5679d7; }
+.primary:hover:enabled { background: #466cdb; }
+.danger { color: #ffbbbb; }
+section, .card {
+  border: 1px solid var(--border); border-radius: 14px;
+  background: var(--panel); padding: 20px; margin: 18px 0;
+}
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+header .bar { justify-content: space-between; }
+header p { margin: 6px 0 0; }
+.shortcut { border: 1px solid var(--border); border-radius: 20px; padding: 6px 10px; }
+.paths, .options { margin-bottom: 14px; }
+.grow { flex: 1; min-width: min(240px, 100%); }
+.summary { gap: clamp(14px, 4vw, 54px); padding: 14px 0; }
+.metric strong { font-size: 27px; display: block; }
+.metric span, .muted { color: var(--muted); font-size: 13px; }
+#progress { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px; }
+.scan-compact { padding: 10px 16px; }
+.scan-compact #progress { border: 0; margin: 0; padding: 0; }
+#scanAgain { margin-left: auto; }
+#scanLive { margin: 14px 0 8px; }
+#scanLive h2 { margin: 0; }
+#scanBar {
+  height: 8px; margin: 10px 0; overflow: hidden; border-radius: 8px; background: #30394a;
+}
+#scanBarFill { display: block; height: 100%; width: 0; background: var(--accent); transition: width .35s ease; }
+#scanBar.indeterminate #scanBarFill { width: 28%; animation: scan-sweep 1.6s ease-in-out infinite; }
+@keyframes scan-sweep { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
+#scanCounters { gap: 8px 22px; font-variant-numeric: tabular-nums; }
+#scanActivity { margin: 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scanFilterHint { margin: 8px 0 0; }
+.warning { color: #ffe2a0; }
+#scanMessage, #scanLog, #scanWarningList, #status { white-space: pre-wrap; overflow-wrap: anywhere; }
+#scanLog, #scanWarningList { max-height: 200px; overflow: auto; }
+#scanWarnings { margin-top: 8px; }
+.rules { margin-top: 16px; }
+#rulesForm { margin-top: 10px; }
+#priorityPrefixes { width: 100%; display: block; margin: 8px 0; resize: vertical; }
+#search { margin-left: auto; }
+#groupToolbar {
+  position: sticky; top: 0; z-index: 2; padding: 10px 0;
+  background: #101319; border-bottom: 1px solid var(--border);
+}
+.card, .file { scroll-margin: calc(var(--toolbar-height, 0px) + 12px) 0 130px; }
+.card.active-group { border-color: #779bff; box-shadow: 0 0 0 1px #779bff55; }
+.cardhead { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
+.cardhead p { margin: 4px 0 0; }
+.scrub { position: relative; width: 112px; height: 78px; padding: 0; flex: none; overflow: hidden; }
+.scrub img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scrub-label { position: absolute; inset: 0; display: grid; place-items: center; }
+.segments { position: absolute; inset: auto 6px 5px; display: flex; gap: 4px; pointer-events: none; }
+.segments span { flex: 1; height: 3px; background: #ffffff77; border-radius: 2px; }
+.segments .on { background: #fff; }
+.file, .ledger-entry {
+  display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+.file.active-file { background: #23334c; }
+.file label, .ledger-details { flex: 1; min-width: 0; }
+.file input { width: 18px; height: 18px; flex: none; }
+.file button, .ledger-entry button { font-size: 13px; }
+.path { display: block; overflow-wrap: anywhere; }
+.pill { display: inline-block; margin-left: 8px; border-radius: 12px; padding: 2px 7px; font-size: 12px; color: #c3d3ff; background: #273657; }
+.protected { color: #ffe2a0; background: #483819; }
+#status { color: #bfd0ff; flex-basis: 100%; margin: 0; max-height: 24vh; overflow: auto; }
+#status:empty { display: none; }
+.spinner {
+  width: 14px; height: 14px; border: 2px solid #ffffff55; border-top-color: white;
+  border-radius: 50%; animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+footer {
+  position: sticky; bottom: 12px; z-index: 3; margin-top: 18px; background: #202735f5;
+  border: 1px solid #46516a; padding: 13px; border-radius: 12px; backdrop-filter: blur(10px);
+}
+dialog {
+  width: min(880px, calc(100% - 24px)); max-height: calc(100% - 24px);
+  color: inherit; background: var(--panel); border: 1px solid #46516a; border-radius: 14px;
+  padding: 18px;
+}
+dialog::backdrop { background: #06090fbb; }
+#previewVideo, #previewImage { display: block; max-width: 100%; max-height: 50vh; margin: auto; background: #080b10; }
+#previewVideo { width: 100%; }
+#contactStrip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+#contactStrip button { padding: 4px; }
+#contactStrip img { display: block; width: 100%; height: clamp(44px, 12vh, 110px); object-fit: contain; background: #101319; }
+#previewControls { margin-top: 14px; }
+#previewNotice { color: #ffe2a0; }
+@media (max-width: 650px) {
+  body { padding: 20px 12px; }
+  .file, .ledger-entry { flex-wrap: wrap; }
+  .file label, .ledger-details { min-width: 70%; }
+  #search { margin: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner, #scanBar.indeterminate #scanBarFill { animation: none; }
+  #scanBarFill { transition: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="muted">LOCAL MEDIA TOOLKIT</div>
+  <div class="bar">
+    <h1>Duped</h1>
+    <div class="bar">
+      <span class="shortcut muted">j/k group · Space preview · x select · Esc close</span>
+      <button id="ledgerToggle" aria-controls="ledgerPanel" aria-expanded="false">Restore Ledger (0)</button>
+    </div>
+  </div>
+  <p>Find identical files, review the copies, and reclaim space.</p>
+</header>
+
+<section id="scanPanel" aria-label="Scan folders">
+  <div id="scanForm">
+    <div class="bar paths">
+      <div class="bar" id="volumeChoices" role="group" aria-label="Mounted volumes"></div>
+      <input id="custom" class="grow" placeholder="Absolute folder path" aria-label="Scan folder path">
+      <label>Minimum <select id="minimum"><option>100K</option><option selected>1M</option><option>10M</option><option>100M</option></select></label>
+      <label><input id="allFiles" type="checkbox"> All file types</label>
+    </div>
+    <div class="bar options">
+      <label><input id="defaultExcludes" type="checkbox" checked> Exclude system/cache dirs</label>
+      <span id="excludeNames" class="muted"></span>
+      <input id="customExcludes" class="grow" placeholder="Custom excludes, comma-separated" aria-label="Custom excludes">
+    </div>
+    <div class="bar">
+      <button class="primary" id="scan" disabled>Scan Folders</button>
+      <button id="cancel" disabled>Cancel Scan</button>
+    </div>
+  </div>
+  <div id="progress" hidden>
+    <div class="bar">
+      <div class="bar" role="status">
+        <span id="spinner" class="spinner" aria-hidden="true"></span>
+        <strong id="scanStage"></strong>
+      </div>
+      <button id="scanAgain" aria-controls="scanForm" aria-expanded="false" hidden>Scan again</button>
+    </div>
+    <div id="scanLive" hidden>
+      <div class="bar"><h2 id="scanProgressLabel">Scan progress</h2><span class="muted" id="scanPercent"></span></div>
+      <div id="scanBar" role="progressbar" aria-labelledby="scanProgressLabel" aria-valuemin="0" aria-valuemax="100">
+        <span id="scanBarFill"></span>
+      </div>
+      <div id="scanCounters" class="bar muted">
+        <span>Files scanned <strong id="scanFiles">0</strong></span>
+        <span>Candidates <strong id="scanCandidates">0</strong></span>
+        <span>Elapsed <strong id="scanElapsed">0:00</strong></span>
+      </div>
+      <p id="scanActivity" class="muted"></p>
+    </div>
+    <p id="scanMessage" hidden></p>
+    <p id="scanFilterHint" class="muted" hidden>Media-only scan. Choose All file types to include other files.</p>
+    <details id="scanWarnings" class="warning" hidden>
+      <summary id="scanWarningSummary"></summary><pre id="scanWarningList"></pre>
+    </details>
+    <details id="scanDetails" hidden><summary>Scan log</summary><pre id="scanLog"></pre></details>
+  </div>
+</section>
+
+<div class="bar summary">
+  <span id="scanAge" class="muted" hidden></span>
+  <div class="metric"><strong id="groupCount">0</strong><span>duplicate groups</span></div>
+  <div class="metric"><strong id="redundant">0</strong><span>redundant files</span></div>
+  <div class="metric"><strong id="reclaim">0 B</strong><span>reclaimable space</span></div>
+</div>
+
+<section id="ledgerPanel" aria-labelledby="ledgerHeading" hidden>
+  <h2 id="ledgerHeading">Restore Ledger</h2>
+  <p id="ledgerStatus" role="status" hidden></p>
+  <div id="ledgerEntries"></div>
+  <div class="bar" id="ledgerPagination" hidden>
+    <button id="ledgerPrev">Previous</button><span id="ledgerPage"></span><button id="ledgerNext">Next</button>
+  </div>
+</section>
+
+<div id="groupToolbarStart" aria-hidden="true"></div>
+<div id="groupToolbar" class="bar">
+  <span class="muted">SMART SELECT · THIS PAGE</span>
+  <button data-select="priority">Keep Priority Folder</button>
+  <button data-select="oldest">Except Oldest</button>
+  <button data-select="newest">Except Newest</button>
+  <button data-select="shortest">Except Shortest</button>
+  <button id="clear">Clear</button>
+  <input id="search" type="search" placeholder="Filter by path" aria-label="Filter by path">
+</div>
+<details class="rules">
+  <summary>Folder priority rules</summary>
+  <form id="rulesForm">
+    <label for="priorityPrefixes">Folders in keep order, comma- or newline-separated</label>
+    <textarea id="priorityPrefixes" rows="2" spellcheck="false"></textarea>
+    <div class="bar"><label><input id="respectPriority" type="checkbox" checked> Respect priority first</label><button id="saveRules">Save Rules</button></div>
+  </form>
+</details>
+
+<main id="groups" aria-label="Duplicate groups"></main>
+<nav class="bar" aria-label="Group pages">
+  <button id="prev">Previous</button><span id="page"></span><button id="next">Next</button>
+</nav>
+<footer class="bar">
+  <strong id="selected">0 selected · 0 B</strong>
+  <button id="quarantine" class="primary" disabled>Move Selected to _dupes_review</button>
+  <button id="trash" class="danger" disabled>Move Selected to Trash</button>
+  <p id="status" role="status"></p>
+</footer>
+
+<dialog id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewHeading">
+  <div class="bar"><h2 id="previewHeading">Copy preview</h2><button id="previewClose">Close (Esc)</button></div>
+  <video id="previewVideo" controls preload="metadata" hidden></video>
+  <img id="previewImage" alt="Preview of selected copy" hidden>
+  <p id="previewNotice" role="status" hidden></p>
+  <div id="contactStrip" hidden></div>
+  <p><strong id="previewPath" class="path"></strong><span id="previewMetadata"></span></p>
+  <div class="bar" id="previewControls">
+    <button id="previewPrev">Prev Copy</button><button id="previewNext">Next Copy</button>
+    <button id="previewSelect">Toggle Select (x)</button><button id="previewReveal">Reveal in Finder</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const pageSize = 40;
+const ledgerPageSize = 100;
+const frames = [10, 50, 85];
+const videoExtensions = /\.(mov|mp4|mxf|mkv|m4v|avi|webm|mts|m2ts|braw|r3d|ari|mpg|mpeg|wmv|3gp|ts|vob|mj2|dpx)$/i;
+const imageExtensions = /\.(png|jpe?g|gif|webp|avif|bmp|svg|ico|tiff?|heic|heif)$/i;
+const selected = new Map();
+const modal = $('previewModal');
+const video = $('previewVideo');
+let groups = [], offset = 0, total = 0, groupsRequest = 0;
+let activeGroupIndex = 0, activeFileIndex = null, strategy = 'priority';
+let priorities = [];
+let scanState, scanTimer, scanPending = false, cancelPending = false;
+let elapsedTimer, scanStartClock;
+let mountedVolumes, scanPathsInitialized = false;
+let scannedAt;
+let ledgerOffset = 0, ledgerRequest = 0, reconcilePending = false;
+let groupCards = [], preview, previewTrigger;
+
+function node(tag, label, className) {
+  const element = document.createElement(tag);
+  if (label !== undefined) element.textContent = label;
+  if (className) element.className = className;
+  return element;
+}
+
+function button(label, handler) {
+  const element = node('button', label);
+  element.type = 'button';
+  element.onclick = handler;
+  return element;
+}
+
+function status(message) {
+  $('status').textContent = message;
+}
+
+async function api(path, data) {
+  const options = {cache: 'no-store'};
+  if (data !== undefined) Object.assign(options, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+  });
+  const response = await fetch(path, options);
+  const result = await response.json();
+  if (!response.ok) {
+    throw Object.assign(new Error(result.error || 'Request failed'), {detail: result});
+  }
+  return result;
+}
+
+function size(bytes) {
+  if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + ' GB';
+  if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + ' MB';
+  if (bytes >= 1e3) return (bytes / 1e3).toFixed(1) + ' KB';
+  return bytes + ' B';
+}
+
+function updateScanAge() {
+  const label = $('scanAge');
+  const timestamp = Date.parse(scannedAt);
+  label.hidden = !Number.isFinite(timestamp);
+  if (label.hidden) return;
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  const stale = minutes >= 24 * 60;
+  const age = stale ? Math.floor(minutes / (24 * 60)) + 'd' :
+    minutes >= 60 ? Math.floor(minutes / 60) + 'h' : minutes + 'm';
+  label.textContent = (minutes ? 'Scanned ' + age + ' ago' : 'Scanned just now') +
+    (stale ? ' · Results are over 24h old' : '');
+  label.title = new Date(timestamp).toLocaleString();
+  label.classList.toggle('warning', stale);
+}
+
+function fileMetadata(file) {
+  const modified = file.mtime == null ? 'Modification time unavailable' :
+    new Date(file.mtime * 1000).toLocaleString();
+  return size(file.size) + ' · ' + modified;
+}
+
+function mediaURL(path) {
+  return '/api/media?path=' + encodeURIComponent(path);
+}
+
+function thumbURL(path, frame) {
+  return '/api/thumb?path=' + encodeURIComponent(path) + (frame ? '&frame=' + frame : '');
+}
+
+const thumbnailQueue = new Map();
+const thumbnailJobs = new WeakMap();
+const cardThumbnails = new WeakMap();
+let thumbnailLoads = 0;
+
+function cancelThumbnail(image) {
+  thumbnailQueue.delete(image);
+  thumbnailJobs.delete(image);
+}
+
+async function loadThumbnail(job) {
+  const {image, url} = job;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Thumbnail unavailable');
+    const blob = await response.blob();
+    if (thumbnailJobs.get(image) === job && image.isConnected) {
+      const source = URL.createObjectURL(blob);
+      image.src = source;
+      image.decode().catch(() => {}).finally(() => URL.revokeObjectURL(source));
+    }
+  } catch {
+    if (thumbnailJobs.get(image) === job && image.isConnected) image.dispatchEvent(new Event('error'));
+  } finally {
+    thumbnailLoads--;
+    drainThumbnails();
+  }
+}
+
+function drainThumbnails() {
+  while (thumbnailLoads < 3 && thumbnailQueue.size) {
+    const waiting = [...thumbnailQueue.values()];
+    const job = waiting.find(item => item.priority) || waiting[0];
+    thumbnailQueue.delete(job.image);
+    if (!job.image.isConnected) {
+      thumbnailJobs.delete(job.image);
+      continue;
+    }
+    thumbnailLoads++;
+    loadThumbnail(job);
+  }
+}
+
+function queueThumbnail(image, url, priority = false) {
+  if (thumbnailJobs.get(image)?.url === url) return;
+  const job = {image, url, priority};
+  thumbnailJobs.set(image, job);
+  thumbnailQueue.set(image, job);
+  drainThumbnails();
+}
+
+const thumbnailObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const card = cardThumbnails.get(entry.target);
+    if (!entry.target.isConnected) continue;
+    if (entry.isIntersecting) queueThumbnail(card.image, card.url);
+    else if (thumbnailQueue.has(card.image)) cancelThumbnail(card.image);
+  }
+}, {rootMargin: '120px'});
+
+function priorityRank(path) {
+  const index = priorities.findIndex(prefix => path === prefix ||
+    path.startsWith(prefix.replace(/\/+$/, '') + '/'));
+  return index === -1 ? priorities.length : index;
+}
+
+function selectRemovable(group, rule, respectPriority) {
+  const files = group.files.filter(file => !file.protected);
+  if (files.length < group.files.length) return files;
+  const rank = file => rule === 'priority' || respectPriority ? priorityRank(file.path) : 0;
+  const time = file => file.mtime == null ? Infinity : (rule === 'newest' ? -file.mtime : file.mtime);
+  const keys = files.map(file => {
+    const path = Array.from(file.path, char => char.codePointAt(0));
+    const values = rule === 'shortest' ? [rank(file), path.length, time(file)] :
+      [rank(file), time(file), path.length];
+    return {file, values, path};
+  });
+  keys.sort((a, b) => {
+    for (let i = 0; i < a.values.length; i++) {
+      if (a.values[i] !== b.values[i]) return a.values[i] < b.values[i] ? -1 : 1;
+    }
+    for (let i = 0; i < a.path.length; i++) {
+      if (a.path[i] !== b.path[i]) return a.path[i] - b.path[i];
+    }
+    return 0;
+  });
+  return keys.slice(1).map(key => key.file);
+}
+
+function setSelected(file, value) {
+  if (value) selected.set(file.path, file);
+  else selected.delete(file.path);
+}
+
+function smartSelect(group) {
+  group.files.forEach(file => setSelected(file, false));
+  for (const file of selectRemovable(group, strategy, $('respectPriority').checked)) {
+    setSelected(file, true);
+  }
+}
+
+function syncSelection() {
+  const bytes = [...selected.values()].reduce((total, file) => total + file.size, 0);
+  $('selected').textContent = selected.size + ' selected · ' + size(bytes);
+  $('quarantine').disabled = $('trash').disabled = !selected.size || reconcilePending;
+  groupCards.forEach(({files}) => files.forEach(({file, check}) => {
+    check.checked = selected.has(file.path);
+    check.disabled = reconcilePending;
+  }));
+  if (preview) {
+    const file = preview.group.files[preview.index];
+    $('previewSelect').textContent = selected.has(file.path) ? 'Deselect (x)' : 'Select (x)';
+    $('previewSelect').disabled = reconcilePending;
+  }
+}
+
+function syncFocus(scroll = false) {
+  groupCards.forEach(({card, files}, index) => {
+    card.classList.toggle('active-group', index === activeGroupIndex);
+    files.forEach(({row}, fileIndex) => {
+      row.classList.toggle('active-file', index === activeGroupIndex && fileIndex === activeFileIndex);
+    });
+  });
+  const active = groupCards[activeGroupIndex];
+  if (scroll && active) {
+    const target = activeFileIndex === null ? active.card : active.files[activeFileIndex].row;
+    target.scrollIntoView({block: 'nearest'});
+  }
+}
+
+function setFocus(groupIndex, fileIndex = null, scroll = false) {
+  activeGroupIndex = groupIndex;
+  activeFileIndex = fileIndex;
+  syncFocus(scroll);
+}
+
+function badge(file) {
+  const protection = node('span', 'PROTECTED', 'pill protected');
+  protection.title = file.protected_reason || 'Protected project file';
+  return protection;
+}
+
+function reveal(file) {
+  return api('/api/reveal', {path: file.path}).catch(error => {
+    if (modal.open) previewNotice(error.message);
+    else status(error.message);
+  });
+}
+
+function scrubButton(group, groupIndex) {
+  const path = group.files[0].path;
+  const control = button('', event => {
+    event.stopPropagation();
+    openPreview(group, 0, groupIndex, control);
+  });
+  control.className = 'scrub';
+  control.setAttribute('aria-label', 'Preview ' + path);
+  const image = node('img');
+  image.alt = '';
+  image.hidden = true;
+  const fallback = node('span', 'Preview', 'scrub-label');
+  image.onload = () => { image.hidden = false; fallback.hidden = true; };
+  image.onerror = () => { image.hidden = true; fallback.hidden = false; };
+  const poster = thumbURL(path);
+  const thumbnail = {image, url: poster};
+  cardThumbnails.set(control, thumbnail);
+  thumbnailObserver.observe(control);
+  control.append(image, fallback);
+  if (!videoExtensions.test(path)) return control;
+
+  const indicator = node('span', undefined, 'segments');
+  indicator.setAttribute('aria-hidden', 'true');
+  const parts = frames.map(() => node('span'));
+  indicator.append(...parts);
+  control.append(indicator);
+  let segment = -1, requested = -1, timer;
+  control.onpointermove = event => {
+    if (event.pointerType === 'touch') return;
+    const rect = control.getBoundingClientRect();
+    const next = Math.min(2, Math.max(0, Math.floor((event.clientX - rect.left) / rect.width * 3)));
+    if (next === segment) return;
+    segment = next;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!control.isConnected || requested === next) return;
+      requested = next;
+      thumbnail.url = thumbURL(path, frames[next]);
+      queueThumbnail(image, thumbnail.url, true);
+      parts.forEach((part, index) => part.classList.toggle('on', index === next));
+    }, 150);
+  };
+  control.onpointerleave = () => {
+    clearTimeout(timer);
+    segment = -1;
+    if (requested !== -1) {
+      requested = -1;
+      thumbnail.url = poster;
+      queueThumbnail(image, poster);
+    }
+    parts.forEach(part => part.classList.remove('on'));
+  };
+  return control;
+}
+
+function renderGroups() {
+  const root = $('groups');
+  thumbnailObserver.disconnect();
+  root.querySelectorAll('.scrub img').forEach(cancelThumbnail);
+  groupCards = groups.map((group, groupIndex) => {
+    const card = node('article', undefined, 'card');
+    card.onclick = () => setFocus(groupIndex);
+    const head = node('div', undefined, 'cardhead');
+    const title = node('div');
+    title.append(node('strong', size(group.reclaimable_bytes) + ' reclaimable'),
+      node('p', group.files.length + ' copies · ' + size(group.size) + ' each'));
+    head.append(scrubButton(group, groupIndex), title);
+    card.append(head);
+
+    const files = group.files.map((file, fileIndex) => {
+      if (selected.has(file.path)) {
+        const previous = selected.get(file.path);
+        selected.set(file.path, previous.protected ? previous : file);
+      }
+      const row = node('div', undefined, 'file');
+      row.onclick = event => { event.stopPropagation(); setFocus(groupIndex, fileIndex); };
+      const check = node('input');
+      check.type = 'checkbox';
+      check.id = 'file-' + groupIndex + '-' + fileIndex;
+      check.onchange = () => {
+        setSelected(file, check.checked);
+        syncSelection();
+      };
+      const label = node('label');
+      label.htmlFor = check.id;
+      label.append(node('span', file.path, 'path'), node('span', fileMetadata(file), 'muted'));
+      const rank = priorityRank(file.path);
+      if (rank < priorities.length) label.append(node('span', 'Priority #' + (rank + 1), 'pill'));
+      if (file.protected) label.append(badge(file));
+      const show = button('Preview', () => openPreview(group, fileIndex, groupIndex, show));
+      row.append(check, label, show, button('Reveal', () => reveal(file)));
+      card.append(row);
+      return {row, check, file};
+    });
+    return {card, files};
+  });
+
+  root.replaceChildren(...groupCards.map(item => item.card));
+  if (!groups.length) root.append(node('p', 'No duplicate groups to display. Scan folders or adjust the filter.'));
+  $('page').textContent = total ? (offset + 1) + '–' + Math.min(offset + pageSize, total) + ' of ' + total + ' groups' : '0 groups';
+  $('prev').disabled = offset === 0;
+  $('next').disabled = offset + pageSize >= total;
+  syncFocus();
+  syncSelection();
+}
+
+async function loadGroups(scrollToToolbar = false) {
+  const request = ++groupsRequest;
+  const result = await api('/api/groups?offset=' + offset + '&limit=' + pageSize +
+    '&q=' + encodeURIComponent($('search').value));
+  if (request !== groupsRequest) return;
+  total = result.total;
+  if (offset && offset >= total) {
+    offset = Math.max(0, Math.floor((total - 1) / pageSize) * pageSize);
+    return loadGroups(scrollToToolbar);
+  }
+  if (modal.open) closePreview();
+  groups = result.groups;
+  activeGroupIndex = 0;
+  activeFileIndex = null;
+  $('groupCount').textContent = result.summary.groups;
+  $('redundant').textContent = result.summary.redundant_files;
+  $('reclaim').textContent = size(result.summary.reclaimable_bytes);
+  scannedAt = result.scanned_at;
+  updateScanAge();
+  renderGroups();
+  if (scrollToToolbar) $('groupToolbarStart').scrollIntoView({block: 'start'});
+}
+
+const stageLabels = {
+  starting: 'Starting scan', initializing: 'Preparing drives', scanning: 'Scanning folders', filtering: 'Filtering files',
+  grouping_size: 'Grouping by size', grouping_paths: 'Grouping paths',
+  hashing_prefix: 'Hashing file prefixes', hashing_suffix: 'Hashing file suffixes',
+  hashing_full: 'Hashing file contents',
+  finalizing: 'Finalizing results'
+};
+
+function scanActive() {
+  return ['running', 'cancelling'].includes(scanState?.status);
+}
+
+function scanControls() {
+  $('scan').disabled = !scanState || scanActive() || scanPending;
+  $('cancel').disabled = !scanActive() || cancelPending;
+}
+
+function setScanForm(open) {
+  const form = $('scanForm');
+  const restoreFocus = !open && form.contains(document.activeElement);
+  form.hidden = !open;
+  $('scanPanel').classList.toggle('scan-compact', !open);
+  $('scanAgain').textContent = open ? 'Hide scan options' : 'Scan again';
+  $('scanAgain').setAttribute('aria-expanded', String(open));
+  if (restoreFocus) $('scanAgain').focus({preventScroll: true});
+}
+
+function updateScanElapsed() {
+  const seconds = Math.max(0, Math.floor((performance.now() - scanStartClock) / 1000));
+  $('scanElapsed').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function renderLiveScan(state, previous, active) {
+  $('scanLive').hidden = !active;
+  if (!active) {
+    clearInterval(elapsedTimer);
+    elapsedTimer = null;
+    return;
+  }
+  const sampledStart = performance.now() - state.elapsed_seconds * 1000;
+  scanStartClock = previous?.job_id === state.job_id ? Math.min(scanStartClock, sampledStart) : sampledStart;
+  updateScanElapsed();
+  if (!elapsedTimer) elapsedTimer = setInterval(updateScanElapsed, 1000);
+  $('scanFiles').textContent = state.files_scanned.toLocaleString();
+  $('scanCandidates').textContent = state.candidates.toLocaleString();
+  const activity = state.status === 'cancelling' || state.stage === 'finalizing' ?
+    state.message : state.live_line || state.message;
+  $('scanActivity').textContent = activity;
+  $('scanActivity').title = activity;
+  const progress = state.status === 'running' ? state.progress_pct : null;
+  const bar = $('scanBar');
+  const determinate = Number.isFinite(progress);
+  bar.classList.toggle('indeterminate', !determinate);
+  if (determinate) bar.setAttribute('aria-valuenow', progress);
+  else bar.removeAttribute('aria-valuenow');
+  $('scanBarFill').style.width = determinate ? progress + '%' : '';
+  $('scanPercent').textContent = determinate ? Math.round(progress) + '%' : '';
+}
+
+function showScan(state) {
+  const previous = scanState;
+  scanState = state;
+  if (!scanPathsInitialized) renderVolumeChoices();
+  const active = scanActive();
+  const savedScan = state.status === 'idle' && Boolean(state.scanned_at);
+  const canCollapse = state.status === 'completed' || savedScan;
+  const newCompletion = state.status === 'completed' &&
+    (previous?.job_id !== state.job_id || previous?.status !== 'completed');
+  $('progress').hidden = state.status === 'idle' && !savedScan;
+  $('scanAgain').hidden = !canCollapse;
+  if (newCompletion || (savedScan && !previous)) setScanForm(false);
+  else if (!canCollapse) setScanForm(true);
+  $('spinner').hidden = !active;
+  $('scanStage').textContent = state.status === 'running' ? stageLabels[state.stage] || 'Scanning' :
+    {idle: 'Last scan', cancelling: 'Cancelling scan', completed: state.message,
+      cancelled: 'Scan cancelled', failed: 'Scan failed'}[state.status] || '';
+  $('scanStage').classList.toggle('warning', Boolean(state.warning_count));
+  renderLiveScan(state, previous, active);
+  $('scanMessage').textContent = state.error || '';
+  $('scanMessage').hidden = !$('scanMessage').textContent;
+  $('scanFilterHint').hidden = !canCollapse || state.all_files !== false;
+  $('scanWarnings').hidden = !state.warning_count;
+  $('scanWarningSummary').textContent = state.warning_count + (state.warning_count === 1 ? ' warning' : ' warnings') +
+    ' · Scan coverage may be incomplete';
+  $('scanWarningList').textContent = state.warnings.join('\n');
+  $('scanDetails').hidden = !state.log_tail.length || $('scanForm').hidden;
+  $('scanLog').textContent = state.log_tail.join('\n');
+  scanControls();
+  if (newCompletion && previous) {
+    selected.clear();
+    offset = 0;
+    loadGroups().catch(error => status(error.message));
+  }
+}
+
+function scheduleScanPoll() {
+  clearTimeout(scanTimer);
+  scanTimer = setTimeout(pollScan, 500);
+}
+
+async function pollScan() {
+  try {
+    showScan(await api('/api/scan/status'));
+    if (scanActive()) scheduleScanPoll();
+  } catch (error) {
+    status(error.message);
+    if (!scanState || scanActive()) scheduleScanPoll();
+  }
+}
+
+function splitExcludes() {
+  return $('customExcludes').value.split(',').map(part => part.trim()).filter(Boolean);
+}
+
+async function loadVolumes() {
+  const {volumes} = await api('/api/volumes');
+  mountedVolumes = volumes;
+  renderVolumeChoices();
+}
+
+function renderVolumeChoices() {
+  if (!mountedVolumes || !scanState) return;
+  const choices = $('volumeChoices');
+  const checked = new Set([...choices.querySelectorAll(':checked')].map(input => input.value));
+  let savedFolders = [...choices.querySelectorAll('[data-saved-folder]')].map(input => input.value);
+  if (!scanPathsInitialized) {
+    const paths = scanState.paths.map(path => path.replace(/\/+$/, '') || '/');
+    for (const path of paths) checked.add(path);
+    if (!paths.length && mountedVolumes.length) checked.add(mountedVolumes[0].path);
+    savedFolders = [...new Set(paths)].filter(path => path !== '/' &&
+      !mountedVolumes.some(volume => volume.path === path) &&
+      (!path.startsWith('/Volumes/') || mountedVolumes.some(volume => path.startsWith(volume.path + '/'))));
+    scanPathsInitialized = true;
+  }
+  const options = [
+    ...mountedVolumes,
+    ...savedFolders.map(path => ({path, name: path, saved: true})),
+  ];
+  choices.replaceChildren();
+  for (const volume of options) {
+    const label = node('label');
+    const input = node('input');
+    input.type = 'checkbox';
+    input.value = volume.path;
+    input.checked = checked.has(volume.path);
+    if (volume.saved) input.dataset.savedFolder = '';
+    label.title = volume.path;
+    label.append(input, ' ' + volume.name);
+    choices.append(label);
+  }
+  if (!options.length) choices.append(node('span', 'No mounted volumes found', 'muted'));
+}
+
+$('scanAgain').onclick = () => {
+  const open = $('scanForm').hidden;
+  setScanForm(open);
+  $('scanDetails').hidden = !open || !scanState.log_tail.length;
+  if (open) loadVolumes().catch(error => status(error.message));
+};
+
+$('scan').onclick = async () => {
+  const paths = [...$('volumeChoices').querySelectorAll(':checked')].map(input => input.value);
+  const custom = $('custom').value.trim();
+  if (custom) paths.push(custom);
+  if (!paths.length) {
+    status('Choose at least one folder.');
+    return;
+  }
+  scanPending = true;
+  scanControls();
+  try {
+    status('');
+    showScan(await api('/api/scan', {
+      paths: [...new Set(paths)], min_size: $('minimum').value, all_files: $('allFiles').checked,
+      use_default_excludes: $('defaultExcludes').checked,
+      custom_excludes: splitExcludes()
+    }));
+  } catch (error) {
+    if (error.detail?.status) showScan(error.detail.status);
+    status(error.message);
+  } finally {
+    scanPending = false;
+    scanControls();
+    if (scanActive()) scheduleScanPoll();
+  }
+};
+
+$('cancel').onclick = async () => {
+  cancelPending = true;
+  scanControls();
+  try {
+    const result = await api('/api/scan/cancel', {});
+    if (scanActive() && result.job_id === scanState.job_id) {
+      showScan({...scanState, status: result.status, message: 'Cancelling scan'});
+    }
+  } catch (error) {
+    status(error.message);
+  } finally {
+    cancelPending = false;
+    scanControls();
+    scheduleScanPoll();
+  }
+};
+
+function showSettings(settings) {
+  priorities = settings.priority_prefixes;
+  $('priorityPrefixes').value = priorities.join('\n');
+  $('defaultExcludes').checked = settings.use_default_excludes;
+  $('customExcludes').value = settings.custom_excludes.join(', ');
+  $('excludeNames').textContent = settings.default_excludes.join(', ');
+  renderGroups();
+}
+
+$('rulesForm').onsubmit = async event => {
+  event.preventDefault();
+  $('saveRules').disabled = true;
+  try {
+    const prefixes = $('priorityPrefixes').value.split(/[,\n]/).map(part => part.trim()).filter(Boolean);
+    showSettings(await api('/api/settings', {
+      priority_prefixes: prefixes, use_default_excludes: $('defaultExcludes').checked,
+      custom_excludes: splitExcludes()
+    }));
+    status('Folder priority and exclusion rules saved.');
+  } catch (error) {
+    status(error.message);
+  } finally {
+    $('saveRules').disabled = false;
+  }
+};
+
+document.querySelectorAll('[data-select]').forEach(control => {
+  control.onclick = () => {
+    if (reconcilePending) return;
+    strategy = control.dataset.select;
+    groups.forEach(smartSelect);
+    syncSelection();
+  };
+});
+$('clear').onclick = () => {
+  if (reconcilePending) return;
+  selected.clear();
+  syncSelection();
+};
+$('prev').onclick = () => {
+  offset = Math.max(0, offset - pageSize);
+  loadGroups(true).catch(error => status(error.message));
+};
+$('next').onclick = () => {
+  offset += pageSize;
+  loadGroups(true).catch(error => status(error.message));
+};
+let searchTimer;
+$('search').oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    offset = 0;
+    loadGroups().catch(error => status(error.message));
+  }, 250);
+};
+
+function previewNotice(message) {
+  $('previewNotice').textContent = message;
+  $('previewNotice').hidden = !message;
+}
+
+function stopVideo() {
+  video.onerror = null;
+  video.onloadedmetadata = null;
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  video.hidden = true;
+}
+
+function toggleFile(file, shortcut) {
+  if (reconcilePending) return;
+  if (shortcut && file.protected) {
+    const message = 'Protected project file. Use the checkbox to select it manually.';
+    if (modal.open) previewNotice(message);
+    else status(message);
+    return;
+  }
+  setSelected(file, !selected.has(file.path));
+  syncSelection();
+}
+
+function openPreview(group, index, groupIndex, trigger) {
+  if (!modal.open) previewTrigger = trigger || document.activeElement;
+  preview = {group, index, groupIndex};
+  setFocus(groupIndex, index);
+  displayPreview();
+  if (!modal.open) {
+    modal.showModal();
+    (video.hidden ? modal : video).focus({preventScroll: true});
+  }
+}
+
+function clearPreviewImages() {
+  const image = $('previewImage');
+  cancelThumbnail(image);
+  image.onerror = null;
+  image.removeAttribute('src');
+  const strip = $('contactStrip');
+  strip.querySelectorAll('img').forEach(cancelThumbnail);
+  strip.replaceChildren();
+}
+
+function displayPreview() {
+  const {group, index} = preview;
+  const file = group.files[index];
+  const image = $('previewImage');
+  const strip = $('contactStrip');
+  stopVideo();
+  clearPreviewImages();
+  image.hidden = true;
+  strip.hidden = true;
+  previewNotice('');
+  $('previewPath').textContent = file.path;
+  $('previewMetadata').replaceChildren(document.createTextNode(fileMetadata(file)));
+  if (file.protected) $('previewMetadata').append(badge(file));
+  $('previewPrev').disabled = index === 0;
+  $('previewNext').disabled = index + 1 === group.files.length;
+  $('previewReveal').onclick = () => reveal(file);
+  $('previewSelect').onclick = () => toggleFile(file, false);
+  syncSelection();
+
+  if (videoExtensions.test(file.path)) {
+    let pendingSeek;
+    function seek(percent) {
+      if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = video.duration * percent / 100;
+      else pendingSeek = percent;
+    }
+    for (const percent of frames) {
+      const frame = node('img');
+      frame.alt = '';
+      const control = button('', () => seek(percent));
+      control.setAttribute('aria-label', 'Seek to ' + percent + '%');
+      control.append(frame, document.createTextNode(percent + '%'));
+      strip.append(control);
+      queueThumbnail(frame, thumbURL(file.path, percent), true);
+    }
+    strip.hidden = false;
+    video.onerror = () => {
+      video.hidden = true;
+      strip.querySelectorAll('button').forEach(control => { control.disabled = true; });
+      previewNotice('Browser cannot decode this codec — showing 3-frame contact strip');
+    };
+    video.onloadedmetadata = () => {
+      if (pendingSeek !== undefined) seek(pendingSeek);
+    };
+    video.hidden = false;
+    video.src = mediaURL(file.path);
+  } else {
+    const useMedia = imageExtensions.test(file.path);
+    image.onerror = () => {
+      if (useMedia && !image.dataset.fallback) {
+        image.dataset.fallback = 'true';
+        queueThumbnail(image, thumbURL(file.path), true);
+      } else {
+        image.hidden = true;
+        previewNotice('Preview unavailable. Reveal the file in Finder to open it.');
+      }
+    };
+    delete image.dataset.fallback;
+    image.hidden = false;
+    if (useMedia) image.src = mediaURL(file.path);
+    else queueThumbnail(image, thumbURL(file.path), true);
+  }
+}
+
+function closePreview() {
+  stopVideo();
+  clearPreviewImages();
+  preview = null;
+  modal.close();
+  if (previewTrigger?.isConnected) previewTrigger.focus({preventScroll: true});
+  previewTrigger = null;
+}
+
+$('previewClose').onclick = closePreview;
+modal.oncancel = event => { event.preventDefault(); closePreview(); };
+modal.onclick = event => {
+  if (event.target !== modal) return;
+  const rect = modal.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom) closePreview();
+};
+for (const [id, delta] of [['previewPrev', -1], ['previewNext', 1]]) {
+  $(id).onclick = () => openPreview(preview.group, preview.index + delta, preview.groupIndex);
+}
+
+function ledgerMessage(message) {
+  $('ledgerStatus').textContent = message;
+  $('ledgerStatus').hidden = !message;
+}
+
+function toggleLedger(open) {
+  $('ledgerPanel').hidden = !open;
+  $('ledgerToggle').setAttribute('aria-expanded', String(open));
+  if (open) loadLedger().catch(error => ledgerMessage(error.message));
+  else $('ledgerToggle').focus();
+}
+
+async function restoreEntry(entry, control) {
+  control.disabled = true;
+  ledgerMessage('');
+  try {
+    let result;
+    try {
+      result = await api('/api/restore', {id: entry.id});
+    } catch (error) {
+      if (error.detail?.code !== 'destination_exists') throw error;
+      if (!confirm('A file already exists at the original path. Restore this as a renamed copy?')) return;
+      result = await api('/api/restore', {id: entry.id, on_collision: 'rename'});
+    }
+    ledgerMessage('Restored to ' + result.restored_path);
+    await loadLedger();
+  } catch (error) {
+    ledgerMessage(error.message);
+    await loadLedger().catch(() => {});
+  } finally {
+    control.disabled = false;
+  }
+}
+
+async function loadLedger() {
+  const request = ++ledgerRequest;
+  const result = await api('/api/ledger?offset=' + ledgerOffset + '&limit=' + ledgerPageSize);
+  if (request !== ledgerRequest) return;
+  $('ledgerToggle').textContent = 'Restore Ledger (' + result.quarantined_count + ')';
+  const list = $('ledgerEntries');
+  list.replaceChildren();
+  if (!result.entries.length) list.append(node('p', 'No quarantined files have been recorded.'));
+  for (const entry of result.entries) {
+    const row = node('div', undefined, 'ledger-entry');
+    const detail = node('div', undefined, 'ledger-details');
+    const state = entry.status === 'restored' ? 'Restored' : entry.file_exists ? 'Quarantined' : 'Missing on disk';
+    detail.append(node('strong', entry.source_path.split('/').pop()),
+      node('span', entry.source_path, 'path'),
+      node('span', size(entry.size) + ' · ' + new Date(entry.timestamp).toLocaleString() + ' · ' + state, 'muted'));
+    if (entry.restored_path && entry.restored_path !== entry.source_path) {
+      detail.append(node('span', entry.restored_path, 'path muted'));
+    }
+    const control = button('Restore', () => restoreEntry(entry, control));
+    control.disabled = entry.status !== 'quarantined' || !entry.file_exists;
+    row.append(detail, control);
+    list.append(row);
+  }
+  $('ledgerPagination').hidden = result.total <= ledgerPageSize;
+  $('ledgerPage').textContent = (ledgerOffset + 1) + '–' +
+    Math.min(ledgerOffset + ledgerPageSize, result.total) + ' of ' + result.total;
+  $('ledgerPrev').disabled = ledgerOffset === 0;
+  $('ledgerNext').disabled = ledgerOffset + ledgerPageSize >= result.total;
+}
+
+$('ledgerToggle').onclick = () => toggleLedger($('ledgerPanel').hidden);
+$('ledgerPrev').onclick = () => {
+  ledgerOffset -= ledgerPageSize;
+  loadLedger().catch(error => ledgerMessage(error.message));
+};
+$('ledgerNext').onclick = () => {
+  ledgerOffset += ledgerPageSize;
+  loadLedger().catch(error => ledgerMessage(error.message));
+};
+
+for (const action of ['quarantine', 'trash']) {
+  $(action).onclick = async () => {
+    if (reconcilePending || !selected.size) return;
+    const destination = action === 'trash' ? 'macOS Trash' : '_dupes_review';
+    if (!confirm('Move ' + selected.size + ' selected files to ' + destination + '?')) return;
+    const protectedCount = [...selected.values()].filter(file => file.protected).length;
+    if (protectedCount && !confirm('Your selection includes ' + protectedCount +
+        ' protected project files. Moving them can break active projects. Move them anyway?')) return;
+    reconcilePending = true;
+    syncSelection();
+    try {
+      const result = await api('/api/reconcile', {
+        action, paths: [...selected.keys()], allow_protected: protectedCount > 0
+      });
+      result.moved.forEach(file => selected.delete(file.path));
+      for (const error of result.errors) {
+        if (error.error.includes('changed since scan')) {
+          selected.delete(error.path);
+        } else if (error.error === 'Protected project file (override required)' && selected.has(error.path)) {
+          selected.set(error.path, {...selected.get(error.path), protected: true});
+        }
+      }
+      const errors = result.errors.map(error => error.path + ': ' + error.error);
+      const message = ['Moved ' + result.moved.length + ' files.'].concat(errors).join('\n');
+      status(message);
+      syncSelection();
+      try {
+        await Promise.all([loadGroups(), loadLedger()]);
+      } catch (error) {
+        status(message + '\nCould not refresh results. ' + error.message);
+      }
+    } catch (error) {
+      status(error.message);
+    } finally {
+      reconcilePending = false;
+      syncSelection();
+    }
+  };
+}
+
+function handlePreviewKey(event, focused, key) {
+  if (key === 'x') toggleFile(preview.group.files[preview.index], true);
+  if (key === ' ') {
+    if (video.hidden || (focused !== modal && focused !== document.body)) return;
+    event.preventDefault();
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+  } else if (key === 'arrowleft' || key === 'arrowright') {
+    event.preventDefault();
+    $(key === 'arrowleft' ? 'previewPrev' : 'previewNext').click();
+  }
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    if (modal.open) closePreview();
+    else if (!$('ledgerPanel').hidden) toggleLedger(false);
+    else $('search').blur();
+    event.preventDefault();
+    return;
+  }
+  const focused = document.activeElement;
+  if (event.metaKey || event.ctrlKey || event.altKey ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(focused.tagName) || focused.isContentEditable) return;
+  const key = event.key.toLowerCase();
+  if (modal.open) {
+    handlePreviewKey(event, focused, key);
+    return;
+  }
+  if (key === ' ' && ['BUTTON', 'A', 'SUMMARY', 'VIDEO'].includes(focused.tagName)) return;
+  if (!groups.length) return;
+  const group = groups[activeGroupIndex];
+  if (key === 'j' || key === 'k') {
+    const index = Math.max(0, Math.min(groups.length - 1, activeGroupIndex + (key === 'j' ? 1 : -1)));
+    setFocus(index, null, true);
+  } else if (key === 'arrowdown' || key === 'arrowup') {
+    event.preventDefault();
+    const index = activeFileIndex === null ? 0 : activeFileIndex + (key === 'arrowdown' ? 1 : -1);
+    setFocus(activeGroupIndex, Math.max(0, Math.min(group.files.length - 1, index)), true);
+  } else if (key === ' ') {
+    event.preventDefault();
+    openPreview(group, activeFileIndex ?? 0, activeGroupIndex);
+  } else if (key === 'x' && !reconcilePending) {
+    if (activeFileIndex !== null) toggleFile(group.files[activeFileIndex], true);
+    else {
+      if (group.files.some(file => selected.has(file.path))) {
+        group.files.forEach(file => setSelected(file, false));
+      } else smartSelect(group);
+      syncSelection();
+    }
+  }
+});
+
+new ResizeObserver(([entry]) => {
+  document.documentElement.style.setProperty('--toolbar-height', entry.target.offsetHeight + 'px');
+}).observe($('groupToolbar'));
+setInterval(updateScanAge, 60_000);
+pollScan();
+loadVolumes().catch(error => status(error.message));
+api('/api/settings').then(showSettings).catch(error => status(error.message));
+loadGroups().catch(error => status(error.message));
+loadLedger().catch(error => status(error.message));
+</script>
+</body>
+</html>
