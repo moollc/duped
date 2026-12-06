@@ -40,4 +40,4 @@ python3 -B -m unittest -v test_server.py
 
 ## License
 
-[MIT](LICENSE)
+[GNU GPL v3.0](LICENSE) (see `NOTICE` for branding).
